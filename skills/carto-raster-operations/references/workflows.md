@@ -19,7 +19,8 @@ The frequent parameters are separate inputs. **Every other option goes in one op
 | `carto.rasterstack` Stack Raster Bands | `sourcea` to `sourced`; `band_names` (comma list) | `RASTER_STACK` |
 | `carto.rastervectorize` Vectorize Raster | `source`; `band` (required when the raster has several bands); `max_pixels` goes in `customoptions` | `RASTER_VECTORIZE` |
 
-- The nodes check their inputs as you edit, before running: a band must exist in the connected raster; a raster with an **interleaved** band layout is refused (every node here except Raster Algebra); a band name used in a condition or in Reclassify / Vectorize must be a plain name (letters, digits, `_`, not `and`, `or`, `not`); Merge needs the same bands in every input; Stack checks the `band_names` rules (and, on BigQuery, the reserved column prefixes). Connect the rasters in order (A before B before C): a gap is reported.
+- A raster whose bands are interleaved in one `pixels` column is read like any other: the band selectors list its bands (taken from its statistics columns), and the output has a column for each band.
+- The nodes check their inputs as you edit, before running: a band must exist in the connected raster; a band name used in a condition or in Reclassify / Vectorize must be a plain name (letters, digits, `_`, not `and`, `or`, `not`); Merge needs the same bands in every input; Stack checks the `band_names` rules (and, on BigQuery, the reserved column prefixes). Connect the rasters in order (A before B before C): a gap is reported.
 - On Snowflake the text of a node cannot contain `$$` (options, class labels, expressions, variable values). A Reclassify list held in a variable whose value contains a backslash is refused on Snowflake: write the classes in the field instead.
 - `bands` in **Options** (Filter, Mask, Set nodata, Replace nodata) lists the bands to process; the others are copied, so the output keeps all the bands. It is not a selection: use Select Raster Bands for that.
 - Raster inputs are table sources (`ReadTable` with `data.type: "raster"` shows the raster in the Map tab; CLI 0.14.0 or later). Connect each node's `result` to the next node, or to `native.saveastable` to keep it.
@@ -52,7 +53,6 @@ Show the user the error as is: it names the band, value or grid property at faul
 |---|---|
 | "RaQuet v0.5.0 is required" | The input is a legacy or earlier raster: re-import it, then confirm `version` is `0.5.0` in its metadata row |
 | Interleaved / lossy / WebP / RGB image not supported | Re-import without the color tags (see `carto-raster-algebra`) |
-| A node says an input "is an interleaved raster" | Only Raster Algebra reads interleaved rasters: re-import with a sequential band layout, or use `carto-raster-algebra` |
 | "Connect the rasters in order" | Connect Raster A first, then B, C, D with no gap |
 | "The text cannot contain `$$`" (Snowflake) | Remove `$$` from the options, label, expression or variable |
 | Block size error ("square block size, a power of two and divisible by 16") | Re-import the raster with 256x256 or 512x512 blocks |

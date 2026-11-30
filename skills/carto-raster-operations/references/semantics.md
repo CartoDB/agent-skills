@@ -19,7 +19,7 @@ Each zoom is computed from the input's own tile at that zoom; the pyramid is nev
 
 ## Limits and failure modes
 
-- **Inputs**: RaQuet v0.5.0 only. Legacy v0 rasters and RGB images imported as WebP are not supported: re-import. Block size square, power of two, divisible by 16; sequential band layout; no time dimension; no lossy tiles.
+- **Inputs**: RaQuet v0.5.0 only. Legacy v0 rasters and RGB images imported as WebP are not supported: re-import. Block size square, power of two, divisible by 16; bands in a column each or interleaved in one `pixels` column (one type for all of them; the output is always the sequential layout); no time dimension; no lossy tiles.
 - **Grid**: same block size and `max_zoom` to merge, mask or stack. No automatic resampling (it would change pixel values): re-import at a common resolution.
 - **Output**: always a new table; fails if it exists or is an input; the dataset or schema must exist. Failure drops only the table the call created. On Snowflake, `RASTER_CLIP` and `RASTER_VECTORIZE` also create a work table next to the output (`<output>_CLIP_STAGE_<id>`, `<output>_VECTORIZE_STAGE_<id>`) while they run and drop it when they end: the caller needs permission to create tables in the output schema, and the same call must not run twice at the same time.
 - **Empty result is an error**, and no table is created. Blocks with no valid pixel are not written, so filtering or clipping crops the extent.
