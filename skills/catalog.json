@@ -74,7 +74,7 @@
       "name": "carto-preview-builder-map",
       "layer": "platform",
       "dependencies": ["carto-basics"],
-      "description": "Preview an existing saved CARTO Builder map inline in the chat via the CARTO MCP server — resolve the map with read_maps (by name or search), then render it with view_map by map ID. Use whenever the user references a saved Builder map — by URL, by ID, or by name. Renders a lightweight read-only preview (layers, basemap, viewport, popups, legend). Widgets, SQL parameters, map description, and other Builder-only features are NOT included; the user can click \"Open in Builder\" for the full experience. Triggers on \"show me the X map\", \"open the Y map\", \"preview the Z map\", and inline previews of a freshly-created map. Distinct from carto-create-builder-maps (authoring), carto-render-inline-map (ad-hoc deck.gl spec), and carto-develop-app (developer app).",
+      "description": "Preview an existing saved CARTO Builder map inline in the chat via the CARTO MCP server — resolve the map with read_maps (by name or search), then render it with view_map by map ID. Use whenever the user references a saved Builder map — by URL, by ID, or by name. Opens the map read-only in Builder's own viewer, with its layers, legend, popups, widgets, controls (SQL parameters), and map description; the user can click \"Open in Builder\" to edit it. Triggers on \"show me the X map\", \"open the Y map\", \"preview the Z map\", and inline previews of a freshly-created map. Distinct from carto-create-builder-maps (authoring), carto-render-inline-map (ad-hoc deck.gl spec), and carto-develop-app (developer app).",
       "path": "skills/carto-preview-builder-map"
     },
     {
