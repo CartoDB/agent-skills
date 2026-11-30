@@ -1,14 +1,14 @@
 ---
 name: carto-preview-builder-map
-description: Preview an existing saved CARTO Builder map inline in the chat via the CARTO MCP server — resolve the map with read_maps (by name or search), then render it with view_map by map ID. Use whenever the user references a saved Builder map — by URL, by ID, or by name. Renders a lightweight read-only preview (layers, basemap, viewport, popups, legend). Widgets, SQL parameters, map description, and other Builder-only features are NOT included; the user can click "Open in Builder" for the full experience. Triggers on "show me the X map", "open the Y map", "preview the Z map", and inline previews of a freshly-created map. Distinct from carto-create-builder-maps (authoring), carto-render-inline-map (ad-hoc deck.gl spec), and carto-develop-app (developer app).
+description: Preview an existing saved CARTO Builder map inline in the chat via the CARTO MCP server — resolve the map with read_maps (by name or search), then render it with view_map by map ID. Use whenever the user references a saved Builder map — by URL, by ID, or by name. Opens the map read-only in Builder's own viewer, with its layers, legend, popups, widgets, controls (SQL parameters), and map description; the user can click "Open in Builder" to edit it. Triggers on "show me the X map", "open the Y map", "preview the Z map", and inline previews of a freshly-created map. Distinct from carto-create-builder-maps (authoring), carto-render-inline-map (ad-hoc deck.gl spec), and carto-develop-app (developer app).
 license: MIT
 ---
 
 # carto-preview-builder-map
 
-Renders a lightweight inline preview of an existing saved CARTO Builder map via the CARTO MCP server. The user references the map (by URL, ID, or name); the agent resolves it with `read_maps` and loads it inline with `view_map`.
+Opens an existing saved CARTO Builder map inline in the chat via the CARTO MCP server, rendered by Builder's own viewer. The user references the map (by URL, ID, or name); the agent resolves it with `read_maps` and loads it inline with `view_map`.
 
-**Tool contract.** This skill consumes the `read_maps` and `view_map` tools exposed by the CARTO MCP server. The tools' input shapes and access-control rules (the user must own, be shared on, or have public access to the map) are documented in the tools' own MCP descriptions — read them via the MCP host's tool-inspector or by calling `tools/list`. This skill stays focused on routing, name → ID resolution, and setting expectations on the lightweight preview; it does NOT duplicate the tools' specs.
+**Tool contract.** This skill consumes the `read_maps` and `view_map` tools exposed by the CARTO MCP server. The tools' input shapes and access-control rules (the user must own, be shared on, or have public access to the map) are documented in the tools' own MCP descriptions — read them via the MCP host's tool-inspector or by calling `tools/list`. This skill stays focused on routing, name → ID resolution, and setting expectations on the preview; it does NOT duplicate the tools' specs.
 
 This skill is **MCP-only** — there's no CLI equivalent for inline rendering — and needs an MCP-Apps host (Claude.ai, Claude Desktop, ChatGPT). Detection signals and host support: [carto-basics/references/access-paths.md](../carto-basics/references/access-paths.md).
 
@@ -40,17 +40,18 @@ For name-based lookup, restrict to the user's own maps if they said "my map". De
 | >1 matches | List names + dates + thumbnails. Ask the user to pick. Don't guess. |
 | 0 matches | Tell the user no saved map matches. Offer `carto-render-inline-map` (an ad-hoc `view_map` spec) as an alternative for the same data. |
 
-## Set expectations on the preview (always)
+## Set expectations on the preview
 
-The preview is **lightweight**:
-- ✓ Layers, basemap, viewport, popups, legend — exactly as configured in Builder, including stroke styles (dashed / dotted lines and polygon borders).
-- ✗ Widgets, SQL parameters, map description, AI agent configuration, and other Builder-only features are NOT included.
+The preview is Builder's own viewer, mounted in the chat. The user sees the map as a viewer sees it in CARTO:
+- ✓ Layers, legend, popups, widgets, controls (SQL parameters), and map description — exactly as configured in Builder. Widgets filter the map and control values can be changed, as in CARTO.
+- ✗ It is read-only. Editing happens in Builder, through the "Open in Builder" link in the preview header.
+- ✗ Maps that use a Google Maps or custom basemap show the closest CARTO basemap. The saved map is not changed.
 
-After loading, tell the user: *"Loaded [name] as a lightweight preview. Widgets, SQL parameters, and the map description aren't included — click 'Open in Builder' in the rendered widget for the full experience."* Set this expectation BEFORE the user asks why the preview looks different from the live Builder map.
+After loading, confirm which map you opened by name. Do NOT tell the user that widgets, controls, or the map description are missing — they are rendered. Mention "Open in Builder" only when the user wants to edit.
 
 ## Post-creation preview workflow
 
-After a map is created via `carto-create-builder-maps` (`create_map` over MCP, or `carto maps create` on the CLI), pass the returned `mapId` to `view_map` to preview inline — the fastest edit → save → preview loop for styling iterations. Still the lightweight preview: debugging widgets or SQL parameters needs the full Builder.
+After a map is created via `carto-create-builder-maps` (`create_map` over MCP, or `carto maps create` on the CLI), pass the returned `mapId` to `view_map` to preview inline — the fastest edit → save → preview loop for styling iterations. Widgets and controls (SQL parameters) render too, so the preview is enough to check them; editing still needs Builder.
 
 ## When to pick a different skill
 
@@ -62,5 +63,5 @@ After a map is created via `carto-create-builder-maps` (`create_map` over MCP, o
 
 - **Reconstructing a saved map from a hand-built deck.gl spec instead of loading it by ID.** If the user references an existing map, ALWAYS resolve via `read_maps` and load the saved map first. Re-rendering loses fidelity (saved layers, popups, legend) AND it's slower.
 - **Skipping `read_maps` when the user references a map by name.** Don't guess the ID. Search first.
-- **Promising widgets, SQL parameters, or map description in the preview.** They're not rendered. Set expectations upfront.
+- **Telling the user the preview is simplified or that widgets, controls, or the map description are missing.** They are rendered. Older versions of this skill said otherwise.
 - **Picking the most-recent match silently when `read_maps` returns multiple.** Surface the choices and let the user pick.
