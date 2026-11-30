@@ -4,7 +4,7 @@
 
 Group **Raster Operations**, BigQuery and Snowflake, one node per procedure; each runs the matching procedure and is available when the connection's Analytics Toolbox ships it (BigQuery 1.28.0, Snowflake 1.29.0). Read a node's spec with `carto workflows components get <name> --connection <connection> --json` (or MCP `read_workflow_components`). If it isn't found, the organization doesn't have it enabled yet or the toolbox is older.
 
-The frequent parameters are separate inputs. **Every other option goes in one optional JSON object, `customoptions` (title *Options*)**, like the Location Data Services nodes: `{"overviews": "none", "output_nodata": 0}`. Every option of the procedure is reachable there; a key that already has an input of its own is rejected.
+The frequent parameters are separate inputs. **Every other option goes in one optional JSON object, `customoptions` (title *Options*)**, as a text-area of advanced options: `{"overviews": "none", "output_nodata": 0}`. Every option of the procedure is reachable there. They are **added to the options of the fields and win over them** (`intersect_center` of Clip, `default_value` of Reclassify). Only the inputs that decide the output of the node stay as fields and are rejected in the JSON: `band` of Reclassify and Vectorize, and `band_names` of Stack.
 
 | Component | Inputs | Procedure |
 |---|---|---|
