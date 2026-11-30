@@ -23,6 +23,7 @@ Keeps the pixels inside an area of interest; the rest become nodata; blocks the 
 - `vector_query`: a table name or a query with polygons in a column named `geom` (geography; on Snowflake also geometry in SRID 4326). Several polygons are their union. Points and lines are ignored; an area with no polygon, or all-NULL rows, is rejected.
 - Options: `intersect_center` (`false` default: pixels whose square overlaps the area; `true`: pixels whose centre is inside), `output_nodata`, common.
 - BigQuery: a polygon larger than a hemisphere needs `ST_GEOGFROMTEXT(wkt, oriented => TRUE)`. Snowflake: polygons larger than a hemisphere select the complement; split them. Split antimeridian-crossing polygons on Snowflake.
+- Snowflake: while it runs, the call creates a work table next to the output, `<output_table>_CLIP_STAGE_<id>`, and drops it when it ends. The caller needs permission to create tables in the schema of the output; do not run the same call twice at the same time.
 - Long east-west edges deviate from the warehouse geodesic: densify the polygon (see [semantics.md](semantics.md)).
 
 ```sql bigquery
@@ -150,7 +151,7 @@ CALL carto.RASTER_RECLASSIFY(
 
 ## RASTER_SET_NODATA(raster_table, nodata_values, output_table, options)
 
-Declares nodata. The **first** value becomes the declared nodata; every pixel equal to any listed value, or to the previous declared nodata, is rewritten to it.
+Declares nodata. The **first** value becomes the declared nodata; every pixel equal to any listed value, or to the previous declared nodata, is rewritten to it. On a float band the `NaN` and infinite pixels are nodata too and are rewritten as well.
 
 - `nodata_values`: non-empty array of numbers that fit the band type. `NaN`, `Infinity`, `-Infinity` for float bands only. On BigQuery write decimals (`[0.0]`, not `[0]`): integer literals are not coerced to `ARRAY<FLOAT64>`.
 - Options: `bands` (default all; the rest are copied), common.
@@ -203,7 +204,7 @@ CALL carto.RASTER_REPLACE_NODATA(
 
 Keeps the listed bands, in the order given, with their metadata and statistics; tiles are copied.
 
-- `bands`: array of band names (exact match first, then ignoring case); an unknown or repeated band is rejected.
+- `bands`: array of band names (exact match first, then ignoring case); an unknown or repeated band is rejected. Only the selected bands are checked: a band of a type the other operations reject (for example `int64`) does not fail the call unless you select it.
 - Options: common only.
 
 ```sql bigquery
@@ -228,7 +229,7 @@ CALL carto.RASTER_SELECT_BANDS(
 
 Concatenates the bands of 2 to 26 rasters on the same grid, in array order; each band keeps its own type, nodata and metadata. Extents may differ; a band with no block somewhere is nodata there (or zeros counted as valid, when the band declares no nodata and is not float).
 
-- Options: `band_names` (array, one name per output band, in order), common. Without it names are kept and a collision fails asking for `band_names`. Names cannot be `block` or `metadata`, cannot end in `_count`, `_min`, `_max`, `_sum`, `_mean`, `_stddev`, and are unique ignoring case.
+- Options: `band_names` (array, one name per output band, in order), common. Without it names are kept and a collision fails asking for `band_names`. A name has 1 to 280 characters, cannot be `block` or `metadata`, cannot end in `_count`, `_min`, `_max`, `_sum`, `_mean`, `_stddev`, cannot contain backticks, backslashes, control characters or any of `! " $ ( ) * , . / ; ? @ [ ] ^ { } ~`, and names are unique ignoring case. On BigQuery a name also cannot start with `_TABLE_`, `_FILE_`, `_PARTITION`, `_ROW_TIMESTAMP`, `__ROOT__` or `_COLIDENTIFIER`.
 
 ```sql bigquery
 CALL `carto-un`.carto.RASTER_STACK(
@@ -253,7 +254,8 @@ Turns one band into polygons: each region of contiguous pixels with the same val
 - The band is an option: `band` (required for multi-band input). There is no band argument.
 - `max_pixels` (default 100,000,000): a larger raster fails before anything is written. Larger rasters can fail when regions are joined: split with `RASTER_CLIP` and vectorize each part, or raise it at your own risk.
 - A continuous band yields up to one polygon per pixel: `RASTER_RECLASSIFY` first.
-- Regions meeting across +-180 are one polygon (not cut at the antimeridian).
+- Regions meeting across +-180 are one polygon (not cut at the antimeridian). Nodata, `NaN` and infinite pixels are not polygonised.
+- Snowflake: while it runs, the call creates a work table next to the output, `<output_table>_VECTORIZE_STAGE_<id>`, and drops it when it ends. The caller needs permission to create tables in the schema of the output; do not run the same call twice at the same time.
 
 ```sql bigquery
 CALL `carto-un`.carto.RASTER_VECTORIZE(

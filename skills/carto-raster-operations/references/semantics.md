@@ -21,7 +21,7 @@ Each zoom is computed from the input's own tile at that zoom; the pyramid is nev
 
 - **Inputs**: RaQuet v0.5.0 only. Legacy v0 rasters and RGB images imported as WebP are not supported: re-import. Block size square, power of two, divisible by 16; sequential band layout; no time dimension; no lossy tiles.
 - **Grid**: same block size and `max_zoom` to merge, mask or stack. No automatic resampling (it would change pixel values): re-import at a common resolution.
-- **Output**: always a new table; fails if it exists or is an input; the dataset or schema must exist. Failure drops only the table the call created.
+- **Output**: always a new table; fails if it exists or is an input; the dataset or schema must exist. Failure drops only the table the call created. On Snowflake, `RASTER_CLIP` and `RASTER_VECTORIZE` also create a work table next to the output (`<output>_CLIP_STAGE_<id>`, `<output>_VECTORIZE_STAGE_<id>`) while they run and drop it when they end: the caller needs permission to create tables in the output schema, and the same call must not run twice at the same time.
 - **Empty result is an error**, and no table is created. Blocks with no valid pixel are not written, so filtering or clipping crops the extent.
 - **Types**: `int64`, `uint64`, `float16` are rejected by operations that evaluate values; `SELECT_BANDS` and `STACK` copy them, but Builder cannot render them.
 - **Size**: call time grows with the number of bands (about 20 to 45 s for a 100-band, one-block raster). Snowflake `BINARY` cells hold 8 MB.
@@ -43,7 +43,7 @@ Agents coming from those tools assume their defaults. These do not hold here.
 | Merge | `first` default in rasterio; last wins in `gdal_merge.py` | No default: `overlap_rule` is required. No `count` rule |
 | Merge resolution / nodata | Resamples or masks each source by its own nodata | Different resolution rejected (no resampling); different nodata rejected (run `RASTER_SET_NODATA` first) |
 | Merge overflow | Integer overflow wraps around | Result that does not fit the type becomes nodata |
-| Set nodata | `gdal_edit -a_nodata` changes only the declared value | Also **rewrites** pixels equal to a listed value or the old nodata |
+| Set nodata | `gdal_edit -a_nodata` changes only the declared value | Also **rewrites** pixels equal to a listed value or the old nodata, and the `NaN` / infinite pixels of a float band |
 | Replace nodata | scale/offset are the caller's job | `replacement_value` is a **stored** value |
 | Filter / compare | Raw stored values; NumPy compares in the band type | **Physical values** by default, Float64 exact comparison |
 | Reclassify | QGIS: `min < v <= max`; unmatched keep their value; GDAL: unmatched is an error | `[from, to)` default (`range_boundaries` selects the others); unmatched become `default_value` or nodata |

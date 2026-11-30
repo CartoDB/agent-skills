@@ -8,17 +8,20 @@ The frequent parameters are separate inputs. **Every other option goes in one op
 
 | Component | Inputs | Procedure |
 |---|---|---|
-| `carto.rasterclip` Clip raster | `source`; `vector` (table) + `geo` (geography column); `intersect_center` (*Use pixel centre*) | `RASTER_CLIP` |
-| `carto.rastermask` Mask raster | `source`; `mask` (table); `operator` (`greater`, `greater_equal`, `less`, `less_equal`, `equal`, `not_equal`, `between`, `in`, `valid`; default `valid`); `maskband` (a band name of the mask, not a variable); `value` / `minvalue` + `maxvalue` / `values` | `RASTER_MASK` (builds `condition`) |
-| `carto.rasterfilter` Filter raster | `source`; `band`; `operator` (as mask, without `valid`); `value` / `minvalue` + `maxvalue` / `values`; `action` (`keep` default, `remove`) | `RASTER_FILTER` (builds `condition`; `remove` wraps it in `not(...)`) |
-| `carto.rastermerge` Merge rasters | `sourcea`, `sourceb` required, `sourcec`, `sourced` optional; `overlap_rule` (default `first`) | `RASTER_MERGE` |
-| `carto.rastersetnodata` Set raster nodata | `source`; `value` (a number, `NaN`, `Infinity`, `-Infinity`; non-finite for float bands only); advanced `more_values` (comma list) | `RASTER_SET_NODATA` |
-| `carto.rasterreplacenodata` Replace raster nodata | `source`; `replacement` (number) | `RASTER_REPLACE_NODATA` |
-| `carto.rasterreclassify` Reclassify raster | `source`; `band`; `classes` (table of `from` / `to` / `value`); `default_value` | `RASTER_RECLASSIFY` |
-| `carto.rasterbands` Select raster bands | `source`; `bands` (several columns) | `RASTER_SELECT_BANDS` |
-| `carto.rasterstack` Stack raster bands | `sourcea` to `sourced`; `band_names` (comma list) | `RASTER_STACK` |
-| `carto.rastervectorize` Vectorize raster | `source`; `band` (required when the raster has several bands); `max_pixels` goes in `customoptions` | `RASTER_VECTORIZE` |
+| `carto.rasterclip` Clip Raster | `source`; `vector` (table) + `geo` (geography column); `intersect_center` (*Use pixel centre*) | `RASTER_CLIP` |
+| `carto.rastermask` Mask Raster | `source`; `mask` (table); `operator` (`greater`, `greater_equal`, `less`, `less_equal`, `equal`, `not_equal`, `between`, `in`, `valid`; default `valid`); `maskband` (a band name of the mask, not a variable); `value` / `minvalue` + `maxvalue` / `values` | `RASTER_MASK` (builds `condition`) |
+| `carto.rasterfilter` Filter Raster | `source`; `band`; `operator` (as mask, without `valid`); `value` / `minvalue` + `maxvalue` / `values`; `action` (`keep` default, `remove`) | `RASTER_FILTER` (builds `condition`; `remove` wraps it in `not(...)`) |
+| `carto.rastermerge` Merge Rasters | `sourcea`, `sourceb` required, `sourcec`, `sourced` optional; `overlap_rule` (default `first`) | `RASTER_MERGE` |
+| `carto.rastersetnodata` Set Raster Nodata | `source`; `value` (a number, `NaN`, `Infinity`, `-Infinity`; non-finite for float bands only); advanced `more_values` (comma list) | `RASTER_SET_NODATA` |
+| `carto.rasterreplacenodata` Replace Raster Nodata | `source`; `replacement` (number) | `RASTER_REPLACE_NODATA` |
+| `carto.rasterreclassify` Reclassify Raster | `source`; `band`; `classes` (table of `from` / `to` / `value`); `default_value` | `RASTER_RECLASSIFY` |
+| `carto.rasterbands` Select Raster Bands | `source`; `bands` (several columns) | `RASTER_SELECT_BANDS` |
+| `carto.rasterstack` Stack Raster Bands | `sourcea` to `sourced`; `band_names` (comma list) | `RASTER_STACK` |
+| `carto.rastervectorize` Vectorize Raster | `source`; `band` (required when the raster has several bands); `max_pixels` goes in `customoptions` | `RASTER_VECTORIZE` |
 
+- The nodes check their inputs as you edit, before running: a band must exist in the connected raster; a raster with an **interleaved** band layout is refused (every node here except Raster Algebra); a band name used in a condition or in Reclassify / Vectorize must be a plain name (letters, digits, `_`, not `and`, `or`, `not`); Merge needs the same bands in every input; Stack checks the `band_names` rules (and, on BigQuery, the reserved column prefixes). Connect the rasters in order (A before B before C): a gap is reported.
+- On Snowflake the text of a node cannot contain `$$` (options, class labels, expressions, variable values). A Reclassify list held in a variable whose value contains a backslash is refused on Snowflake: write the classes in the field instead.
+- `bands` in **Options** (Filter, Mask, Set nodata, Replace nodata) lists the bands to process; the others are copied, so the output keeps all the bands. It is not a selection: use Select Raster Bands for that.
 - Raster inputs are table sources (`ReadTable` with `data.type: "raster"` shows the raster in the Map tab; CLI 0.14.0 or later). Connect each node's `result` to the next node, or to `native.saveastable` to keep it.
 - Differences from the SQL: the nodes build the `condition` for you (no free text), the numeric `value` fields accept numbers, variables and `+ - * /` only, and the `in` list takes at most 50 values.
 - Vectorize outputs a plain table (`geom`, `value`), not a raster: do not connect it to a raster input.
@@ -49,6 +52,9 @@ Show the user the error as is: it names the band, value or grid property at faul
 |---|---|
 | "RaQuet v0.5.0 is required" | The input is a legacy or earlier raster: re-import it, then confirm `version` is `0.5.0` in its metadata row |
 | Interleaved / lossy / WebP / RGB image not supported | Re-import without the color tags (see `carto-raster-algebra`) |
+| A node says an input "is an interleaved raster" | Only Raster Algebra reads interleaved rasters: re-import with a sequential band layout, or use `carto-raster-algebra` |
+| "Connect the rasters in order" | Connect Raster A first, then B, C, D with no gap |
+| "The text cannot contain `$$`" (Snowflake) | Remove `$$` from the options, label, expression or variable |
 | Block size error ("square block size, a power of two and divisible by 16") | Re-import the raster with 256x256 or 512x512 blocks |
 | Grid mismatch (block size or native zoom differ) | Re-import all rasters with the same block size and `max_zoom`; there is no resampling |
 | Output table already exists or is an input | Choose a new `output_table`; ask before dropping anything |
