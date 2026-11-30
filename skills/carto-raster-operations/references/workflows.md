@@ -52,7 +52,7 @@ Show the user the error as is: it names the band, value or grid property at faul
 | Symptom | What to do |
 |---|---|
 | "RaQuet v0.5.0 is required" | The input is a legacy or earlier raster: re-import it, then confirm `version` is `0.5.0` in its metadata row |
-| Interleaved / lossy / WebP / RGB image not supported | Re-import without the color tags (see `carto-raster-algebra`) |
+| Lossy / WebP / RGB image not supported | Re-import without the color tags (see `carto-raster-algebra`) |
 | "Connect the rasters in order" | Connect Raster A first, then B, C, D with no gap |
 | "The text cannot contain `$$`" (Snowflake) | Remove `$$` from the options, label, expression or variable |
 | Block size error ("square block size, a power of two and divisible by 16") | Re-import the raster with 256x256 or 512x512 blocks |
