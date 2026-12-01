@@ -2,7 +2,7 @@
 
 ## Nodes
 
-Group **Raster Operations**, BigQuery and Snowflake, one node per procedure; each runs the matching procedure and is available when the connection's Analytics Toolbox ships it (BigQuery 1.28.0, Snowflake 1.29.0). On a connection whose toolbox is older than that, a node shows **"update your Analytics Toolbox"** (tooltip, sidebar and a banner): update the toolbox or use another connection. Read a node's spec with `carto workflows components get <name> --connection <connection> --json` (or MCP `read_workflow_components`). If it isn't found, the organization doesn't have it enabled yet or the toolbox is older.
+Group **Raster Operations**, BigQuery and Snowflake, one node per procedure; each runs the matching procedure and is available when the connection's Analytics Toolbox ships it (BigQuery 1.28.0, Snowflake 1.29.0). On a connection whose toolbox is older than that, the editor does not offer the nodes and shows a saved node as removed: update the toolbox or use another connection. Read a node's spec with `carto workflows components get <name> --connection <connection> --json` (or MCP `read_workflow_components`). If it isn't found, the organization doesn't have it enabled yet or the toolbox is older.
 
 The frequent parameters are separate inputs. **Every other option goes in one optional JSON object, `customoptions` (title *Options*)**, as a text-area of advanced options: `{"overviews": "none", "output_nodata": 0}`. Every option of the procedure is reachable there. They are **added to the options of the fields and win over them** (`intersect_center` of Clip, `default_value` of Reclassify). Only the inputs that decide the output of the node stay as fields and are rejected in the JSON: `band` of Reclassify and Vectorize, and `band_names` of Stack.
 
@@ -78,4 +78,4 @@ Show the user the error as is: it names the band, value or grid property at faul
 | BigQuery `Invalid ... table name` | Table names allow letters, digits, underscores and dashes only |
 | Filter `== 0.1` on float32 matches nothing | Use `between 0.0999 and 0.1001`, or reclassify |
 | Workflows node missing in the palette | The organization does not have the nodes enabled yet: use the SQL procedure |
-| Node shows "update your Analytics Toolbox" | The connection's toolbox is older than the node needs (BigQuery 1.28.0, Snowflake 1.29.0): update it |
+| A saved node shows as removed or unavailable | The connection's toolbox is older than the node needs (BigQuery 1.28.0, Snowflake 1.29.0): update it |
