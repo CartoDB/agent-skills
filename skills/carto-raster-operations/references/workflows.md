@@ -2,7 +2,7 @@
 
 ## Nodes
 
-Group **Raster Operations**, BigQuery and Snowflake, one node per procedure; each runs the matching procedure and is available when the connection's Analytics Toolbox ships it (BigQuery 1.28.0, Snowflake 1.29.0). Read a node's spec with `carto workflows components get <name> --connection <connection> --json` (or MCP `read_workflow_components`). If it isn't found, the organization doesn't have it enabled yet or the toolbox is older.
+Group **Raster Operations**, BigQuery and Snowflake, one node per procedure; each runs the matching procedure and is available when the connection's Analytics Toolbox ships it (BigQuery 1.28.0, Snowflake 1.29.0). On an older toolbox a node that uses one shows **"update your Analytics Toolbox"** (tooltip, sidebar and a banner), not "removed": update the toolbox or use another connection. Read a node's spec with `carto workflows components get <name> --connection <connection> --json` (or MCP `read_workflow_components`). If it isn't found, the organization doesn't have it enabled yet or the toolbox is older.
 
 The frequent parameters are separate inputs. **Every other option goes in one optional JSON object, `customoptions` (title *Options*)**, as a text-area of advanced options: `{"overviews": "none", "output_nodata": 0}`. Every option of the procedure is reachable there. They are **added to the options of the fields and win over them** (`intersect_center` of Clip, `default_value` of Reclassify). Only the inputs that decide the output of the node stay as fields and are rejected in the JSON: `band` of Reclassify and Vectorize, and `band_names` of Stack.
 
@@ -21,7 +21,7 @@ The frequent parameters are separate inputs. **Every other option goes in one op
 
 - A raster whose bands are interleaved in one `pixels` column is read like any other: the band selectors list its bands (taken from its statistics columns), and the output has a column for each band.
 - The band selectors take the names from the columns of the table, so an interleaved raster with no statistics columns (`<band>_count`, ...) is offered no band in the editor, and the components chained after it have an unknown band list. The procedures still read it; to select its bands, call the procedure with the band names from the raster metadata.
-- The nodes check their inputs as you edit, before running: a band must exist in the connected raster; a band name used in a condition or in Reclassify / Vectorize must be a plain name (letters, digits, `_`, not `and`, `or`, `not`); Merge needs the same bands in every input; Stack checks the `band_names` rules (and, on BigQuery, the reserved column prefixes). Connect the rasters in order (A before B before C): a gap is reported.
+- The nodes check their inputs as you edit, before running: a band must exist in the connected raster; a band name used in Reclassify / Vectorize must be a plain name (letters, digits, `_`, not `and`, `or`, `not`); in the Filter and Mask conditions a band with any other name (spaces, non-ASCII characters, an operator word) is written by position, `$a[N]` (1-based), when the editor knows the connected raster's bands, and is refused with a clear message when it does not (for example in `carto workflows run` and MCP runs, where no schema is traced, which report only "compiles to no SQL": rename the band with Stack `band_names` or call the procedure with the index form); Merge needs the same bands in every input; Stack checks the `band_names` rules (and, on BigQuery, the reserved column prefixes). Connect the rasters in order (A before B before C): a gap is reported.
 - On Snowflake the text of a node cannot contain `$$` (options, class labels, expressions, variable values). A Reclassify list held in a variable whose value contains a backslash is refused on Snowflake: write the classes in the field instead.
 - `bands` in **Options** (Filter, Mask, Set nodata, Replace nodata) lists the bands to process; the others are copied, so the output keeps all the bands. It is not a selection: use Select Raster Bands for that.
 - Raster inputs are table sources (`ReadTable` with `data.type: "raster"` shows the raster in the Map tab; CLI 0.14.0 or later). Connect each node's `result` to the next node, or to `native.saveastable` to keep it.
@@ -40,6 +40,7 @@ Every step writes a new table, so name each one. Use `{"overviews": "none"}` on 
 | Land cover classes as polygons for one region | `RASTER_CLIP`, then `RASTER_RECLASSIFY` (group classes), then `RASTER_VECTORIZE` |
 | Mosaic tiles, classify, polygons | `RASTER_MERGE` (`overlap_rule`), then `RASTER_RECLASSIFY`, then `RASTER_VECTORIZE` |
 | Mosaic tiles that use different nodata | `RASTER_SET_NODATA` on each input (same value), then `RASTER_MERGE` |
+| More than 4 rasters in a node | Chain merges: exact for `first`, `last`, `min`, `max` (and Stack); every input must declare the same nodata (the first merge of inputs with none writes the default nodata, which a later undeclared input does not match), and `sum` also needs zero offsets and every intermediate sum to fit the type and avoid the nodata; not for `mean` |
 | Multi-band indices on a subset of bands | `RASTER_SELECT_BANDS`, then `carto-raster-algebra` |
 | Combine two single-band rasters, then compute | `RASTER_STACK` (or pass both to `RASTER_ALGEBRA` directly), then `carto-raster-algebra` |
 | Remove cloud pixels | `RASTER_MASK` with a cloud-free mask raster (`NULL` condition keeps valid mask pixels) |
@@ -62,7 +63,9 @@ Show the user the error as is: it names the band, value or grid property at faul
 | Unknown option key | Fix the key named in the error; options are one JSON string or `NULL` |
 | Result has no valid pixel, no table created | The condition, mask or area removed everything: check the values, the AOI and the band; check `apply_scale_offset` |
 | `output_nodata -1 is not representable as uint8 ...` | Pick a value inside the range the error gives, or a wider `output_type` |
-| Merge: inputs declare different nodata | Run `RASTER_SET_NODATA` on the inputs with the same value first |
+| Merge: inputs declare different nodata | Run `RASTER_SET_NODATA` on the inputs with the same value first (a value that no input band uses) |
+| `Band 'b' ... has pixels equal to 255, the value used as nodata when the band declares none` (filter, mask, clip, merge) | Pass `output_nodata` with a value the band does not use, or declare a nodata first with `RASTER_SET_NODATA` |
+| `Band 'b' (declared compression gzip): Tile payload ...` | The tile bytes of that band do not match the declared compression: re-import the raster |
 | Merge: band count, type, scale or offset differ | Make the inputs agree: `RASTER_SELECT_BANDS`, or re-import |
 | `overlap_rule` missing or invalid | Pass `first`, `last`, `min`, `max`, `mean` or `sum` |
 | Reclassify / vectorize on a multi-band raster fails | Pass `{"band": "<name>"}`, or `RASTER_SELECT_BANDS` first |
@@ -74,4 +77,5 @@ Show the user the error as is: it names the band, value or grid property at faul
 | BigQuery `RASTER_SET_NODATA` type error on `[0]` | Use decimals: `[0.0]` |
 | BigQuery `Invalid ... table name` | Table names allow letters, digits, underscores and dashes only |
 | Filter `== 0.1` on float32 matches nothing | Use `between 0.0999 and 0.1001`, or reclassify |
-| Workflows node missing | The organization or the connection's toolbox does not have it yet: use the SQL procedure |
+| Workflows node missing in the palette | The organization does not have the nodes enabled yet: use the SQL procedure |
+| Node shows "update your Analytics Toolbox" | The connection's toolbox is older than the node needs (BigQuery 1.28.0, Snowflake 1.29.0): update it |

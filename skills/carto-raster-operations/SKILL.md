@@ -101,6 +101,7 @@ Each output is a normal v0.5.0 raster, so feed it to the next step. Typical chai
 - **Clip keeps more pixels than GDAL by default**: any pixel whose square overlaps the polygon, not only those with the centre inside. Pass `{"intersect_center": true}` for the GIS rule.
 - **Set nodata rewrites pixels**, unlike `gdal_edit -a_nodata`. **Replace nodata** takes a *stored* value (no scale/offset).
 - **Merge needs `overlap_rule`** (no default) and identical band count, type, scale, offset and nodata in every input; use `RASTER_SET_NODATA` first if nodata differs.
+- **Default nodata can collide with real values**: when an operation must declare a nodata and you pass none, filter, mask, clip and merge refuse if a kept pixel equals the default (255 on `uint8`). Pass `output_nodata` with a value the band does not use.
 - **Filter and mask act on physical values** (`value * scale + offset`) by default; `{"apply_scale_offset": false}` compares stored values. A float32 `== 0.1` matches nothing: use `between`.
 - **Reclassify and vectorize on multi-band rasters need `"band"`**; reclassify's output holds that band only.
 - **Overviews are not coarser versions of the result** for filter, reclassify, conditional mask and merge `sum`/`mean`: each zoom is computed from the input's own tile at that zoom. Use `{"overviews": "none"}` when only the native zoom matters.
