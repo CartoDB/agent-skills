@@ -26,6 +26,7 @@ The frequent parameters are separate inputs. **Every other option goes in one op
 - `bands` in **Options** (Filter, Mask, Set nodata, Replace nodata) lists the bands to process; the others are copied, so the output keeps all the bands. It is not a selection: use Select Raster Bands for that.
 - Raster inputs are table sources (`ReadTable` with `data.type: "raster"` shows the raster in the Map tab; CLI 0.14.0 or later). Connect each node's `result` to the next node, or to `native.saveastable` to keep it.
 - Differences from the SQL: the nodes build the `condition` for you (no free text), the numeric `value` fields accept numbers, variables and `+ - * /` only, and the `in` list takes at most 50 values.
+- Clip on Snowflake: pick `geo` from the list, or type the column as it is stored. A name with lowercase or special characters is written in double quotes (`"MyCol"`); on BigQuery the name is used as typed.
 - Vectorize outputs a plain table (`geom`, `value`), not a raster: do not connect it to a raster input.
 - Node anatomy and CLI limits: see `carto-create-workflow` and [carto-raster-algebra running.md](../../carto-raster-algebra/references/running.md) for a raster node example.
 - Like `RASTER_ALGEBRA`, a node replaces its own output on every run; the SQL procedures never overwrite.
