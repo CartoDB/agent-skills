@@ -6,7 +6,7 @@ license: MIT
 
 # Raster Operations
 
-Ten Analytics Toolbox procedures that read **RaQuet v0.5.0** raster tables and write a **new** one (`RASTER_VECTORIZE` writes polygons). Each has a **Raster Operations** Workflows node (group *Raster Operations*, component names `carto.raster*`) that runs the same procedure. Providers: BigQuery (including CARTO Data Warehouse) and Snowflake only.
+Ten Analytics Toolbox procedures that read **RaQuet v0.5.0** raster tables and write a **new** one (`RASTER_VECTORIZE` writes polygons). Each has a **Raster Operations** Workflows node (group *Raster Operations*, component names `native.raster*`) that runs the same procedure. Providers: BigQuery (including CARTO Data Warehouse) and Snowflake only.
 
 Not for arbitrary pixel expressions (band math, indices, deltas between rasters, custom formulas): use `carto-raster-algebra`. Operations here chain well with it, since they all share the RaQuet v0.5.0 format.
 
