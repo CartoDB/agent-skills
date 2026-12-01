@@ -8,16 +8,16 @@ The frequent parameters are separate inputs. **Every other option goes in one op
 
 | Component | Inputs | Procedure |
 |---|---|---|
-| `carto.rasterclip` Clip Raster | `source`; `vector` (table) + `geo` (geography column); `intersect_center` (*Use pixel centre*) | `RASTER_CLIP` |
-| `carto.rastermask` Mask Raster | `source`; `mask` (table); `operator` (`greater`, `greater_equal`, `less`, `less_equal`, `equal`, `not_equal`, `between`, `in`, `valid`; default `valid`); `maskband` (a band name of the mask, not a variable); `value` / `minvalue` + `maxvalue` / `values` | `RASTER_MASK` (builds `condition`) |
-| `carto.rasterfilter` Filter Raster | `source`; `band`; `operator` (as mask, without `valid`); `value` / `minvalue` + `maxvalue` / `values`; `action` (`keep` default, `remove`) | `RASTER_FILTER` (builds `condition`; `remove` wraps it in `not(...)`) |
-| `carto.rastermerge` Merge Rasters | `sourcea`, `sourceb` required, `sourcec`, `sourced` optional; `overlap_rule` (default `first`) | `RASTER_MERGE` |
-| `carto.rastersetnodata` Set Raster Nodata | `source`; `value` (a number, `NaN`, `Infinity`, `-Infinity`; non-finite for float bands only); advanced `more_values` (comma list) | `RASTER_SET_NODATA` |
-| `carto.rasterreplacenodata` Replace Raster Nodata | `source`; `replacement` (number) | `RASTER_REPLACE_NODATA` |
-| `carto.rasterreclassify` Reclassify Raster | `source`; `band`; `classes` (table of `from` / `to` / `value`); `default_value` | `RASTER_RECLASSIFY` |
-| `carto.rasterbands` Select Raster Bands | `source`; `bands` (several columns) | `RASTER_SELECT_BANDS` |
-| `carto.rasterstack` Stack Raster Bands | `sourcea` to `sourced`; `band_names` (comma list) | `RASTER_STACK` |
-| `carto.rastervectorize` Vectorize Raster | `source`; `band` (required when the raster has several bands); `max_pixels` goes in `customoptions` | `RASTER_VECTORIZE` |
+| `native.rasterclip` Clip Raster | `source`; `vector` (table) + `geo` (geography column); `intersect_center` (*Use pixel centre*) | `RASTER_CLIP` |
+| `native.rastermask` Mask Raster | `source`; `mask` (table); `operator` (`greater`, `greater_equal`, `less`, `less_equal`, `equal`, `not_equal`, `between`, `in`, `valid`; default `valid`); `maskband` (a band name of the mask, not a variable); `value` / `minvalue` + `maxvalue` / `values` | `RASTER_MASK` (builds `condition`) |
+| `native.rasterfilter` Filter Raster | `source`; `band`; `operator` (as mask, without `valid`); `value` / `minvalue` + `maxvalue` / `values`; `action` (`keep` default, `remove`) | `RASTER_FILTER` (builds `condition`; `remove` wraps it in `not(...)`) |
+| `native.rastermerge` Merge Rasters | `sourcea`, `sourceb` required, `sourcec`, `sourced` optional; `overlap_rule` (default `first`) | `RASTER_MERGE` |
+| `native.rastersetnodata` Set Raster Nodata | `source`; `value` (a number, `NaN`, `Infinity`, `-Infinity`; non-finite for float bands only); advanced `more_values` (comma list) | `RASTER_SET_NODATA` |
+| `native.rasterreplacenodata` Replace Raster Nodata | `source`; `replacement` (number) | `RASTER_REPLACE_NODATA` |
+| `native.rasterreclassify` Reclassify Raster | `source`; `band`; `classes` (table of `from` / `to` / `value`); `default_value` | `RASTER_RECLASSIFY` |
+| `native.rasterbands` Select Raster Bands | `source`; `bands` (several columns) | `RASTER_SELECT_BANDS` |
+| `native.rasterstack` Stack Raster Bands | `sourcea` to `sourced`; `band_names` (comma list) | `RASTER_STACK` |
+| `native.rastervectorize` Vectorize Raster | `source`; `band` (required when the raster has several bands); `max_pixels` goes in `customoptions` | `RASTER_VECTORIZE` |
 
 - A raster whose bands are interleaved in one `pixels` column is read like any other: the band selectors list its bands (taken from its statistics columns), and the output has a column for each band.
 - The band selectors take the names from the columns of the table, so an interleaved raster with no statistics columns (`<band>_count`, ...) is offered no band in the editor, and the components chained after it have an unknown band list. The procedures still read it; to select its bands, call the procedure with the band names from the raster metadata.
