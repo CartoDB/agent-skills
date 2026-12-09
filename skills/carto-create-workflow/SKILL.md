@@ -8,7 +8,7 @@ license: MIT
 
 CARTO Workflows is a visual DAG authoring app that compiles to warehouse SQL. Each workflow runs *inside* a connected warehouse — no CARTO compute is involved at execution time. This skill covers the full lifecycle: building the DAG (the bulk of this file), operating it via the CLI (CRUD, schedules), and **cross-profile copy** (`dev → prod` promotion, customer-segregated workspaces via `carto workflows copy`) — see the references below.
 
-> **Workflows vs Builder — distinct apps.** This skill targets **Workflows** (CARTO's DAG/orchestration app, `/workflows/<id>` in the URL). **Builder** is the separate **map**-authoring app (`/builder/<id>`). When this skill mentions "the Workflows canvas", "in Workflows", or "the DAG view", that is never Builder — they're different products that share an org and connections but nothing else. Workflow output (a result table with geometry) is typically visualised in Builder afterward; that's the only place the two apps connect.
+> **Workflows vs Builder — distinct apps.** This skill targets **Workflows** (CARTO's DAG/orchestration app, `/workflows/<id>` in the URL). **Builder** is the separate **map**-authoring app (`/builder/<id>`). When this skill mentions "the Workflows canvas", "in Workflows", or "the DAG view", that is never Builder — they're different products that share an org and connections but nothing else. Workflow output (a result table with geometry) is visualised in Builder, either afterward or from the workflow itself: Create Builder Map (`native.createbuildermap`) makes a Builder map from its input tables each time the workflow runs. When the user asks for the result on a map, add that component; don't say a workflow can't make maps.
 
 For one-off ad-hoc SQL, use [`carto-query-datawarehouse`](../carto-query-datawarehouse) — workflows are for repeatable, scheduled, multi-step DAGs.
 
@@ -71,6 +71,7 @@ References (only for what live introspection doesn't serve):
 4. **Design principles:**
    - Preserve identifier and spatial columns throughout.
    - **Prefer native components over `native.customsql`. This is not a soft preference.** See [Native-first rule](#native-first-rule).
+   - **Filter on the value the user named, as it is stored.** When the user names a place, a category or another value, filter the column that holds it (a name column for "Madrid"), not a code or id they never gave. Check the stored spelling first with a small query (MCP `execute_query`, CLI `carto sql query`) loose enough for accents and bilingual names: `LOWER(name) LIKE '%val_ncia%'` returns both "València" and "Valencia de Don Juan". Filter on the exact value you find; if none matches exactly and several are close, ask which one.
    - H3/Quadbin columns work for visualization without geometry extraction.
    - Use standard names for visualization: `geom`, `h3`, `quadbin`.
 
