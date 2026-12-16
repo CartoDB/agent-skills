@@ -157,7 +157,7 @@ Common operations and their native equivalents — try these first:
 | `MIN(ST_DISTANCE(a.geom, b.geom))` across two tables | `native.distance` (augments the **main** table in place with `nearest_id` + `nearest_distance` — rename them per source if you chain two `native.distance` nodes for two reference tables) |
 | `ST_BUFFER(geom, d)` | `native.buffer` |
 | H3 binning / boundary / center / polyfill | `native.h3frompoint`, `native.h3boundary` (output geometry column is named `<h3col>_geo`, e.g. `index_geo` — **not** `geom`), `native.h3center`, `native.h3polyfill` |
-| `ORDER BY ... LIMIT n` | `native.orderby` + `native.limit` |
+| `ORDER BY ... LIMIT n` (top or bottom N) | One `native.customsql` node: `SELECT * FROM $a WHERE <column> IS NOT NULL ORDER BY <column> DESC LIMIT <n>` (`ASC` for the bottom N). Not `native.orderby` + `native.limit`: Limit reads its input with no ordering and returns arbitrary rows |
 | z-score / standardization | `native.normalize` |
 | weighted composite score | `native.spatialcompositeunsupervised` (weighted/PCA), `native.spatialcompositesupervised` (target-driven) |
 | Getis-Ord Gi*, GWR, isolines | `native.getisord`, `native.gwr`, `native.isolines` |

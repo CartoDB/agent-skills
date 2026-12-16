@@ -36,7 +36,7 @@ Load each table as a `ReadTable` source node (see `carto-create-workflow`). Sour
 - **Existing locations** (current stores/facilities)
 - **Target area** (e.g. city boundary, district polygons, or a grid covering the study area)
 
-**Splitting candidates from existing network when both sit in one table.** If the user's source is a single table where "candidates" are defined by a numeric threshold (e.g. `revenue ≥ X`, `size ≥ Y`), use one `native.where` with that predicate and wire its **`match`** output to the candidate pipeline and its **`unmatch`** output to the existing-network pipeline. Two streams from one node — dramatically cleaner than `orderby + limit + customsql NOT IN`, and avoids a customsql entirely. The threshold approximates "top N"; if the user explicitly says "exactly top 25", `orderby + limit` is still the right call but pay the extra-node cost knowingly.
+**Splitting candidates from existing network when both sit in one table.** If the user's source is a single table where "candidates" are defined by a numeric threshold (e.g. `revenue ≥ X`, `size ≥ Y`), use one `native.where` with that predicate and wire its **`match`** output to the candidate pipeline and its **`unmatch`** output to the existing-network pipeline. Two streams from one node — dramatically cleaner than a top N query plus a `NOT IN`, and avoids a customsql entirely. The threshold approximates "top N"; if the user explicitly says "exactly top 25", use one `native.customsql` node (the Rank step below has the query), not `native.orderby` + `native.limit`, and pay the extra-node cost knowingly.
 
 **Success**: Both tables loaded with geometry columns and unique identifiers.
 
@@ -75,7 +75,7 @@ If candidates are continuous polygons (catchments / districts) rather than a gri
 Use the scoring pattern from `trade-area-analysis`:
 1. **Normalize** each variable with its own `native.normalize` node (one `column` per node). It adds `<column>_norm` (0-1; z-score with `zscores: true`); the score expression must use those names.
 2. **Composite score** via `native.selectexpression` with user-defined weights
-3. **Rank** with `native.orderby` (`desc: true`; the default is ascending) + `native.limit` (top N)
+3. **Rank** with one `native.customsql` node: `SELECT * FROM $a WHERE score IS NOT NULL ORDER BY score DESC LIMIT <n>` (top N; on BigQuery and Databricks write the placeholder as `` `$a` ``; on Oracle, `FETCH FIRST <n> ROWS ONLY` in place of `LIMIT <n>`). Not `native.orderby` + `native.limit`: Limit reads its input with no ordering and returns arbitrary rows
 
 **Success**: A ranked shortlist of candidate cells with composite scores and contributing variables.
 
@@ -143,7 +143,7 @@ Use `native.saveastable`.
 
 Workflows has no twin-areas or similar-locations component on any connection. Do not invent one or name an Analytics Toolbox procedure for it. Tell the user so, then offer this approximation and build it only if they agree:
 
-1. Filter the top performers (e.g. `native.where` on revenue, or `native.orderby` `desc: true` + `native.limit`).
+1. Filter the top performers (e.g. `native.where` on revenue, or one `native.customsql` node with `SELECT * FROM $a WHERE revenue IS NOT NULL ORDER BY revenue DESC LIMIT <n>`; on BigQuery and Databricks write the placeholder as `` `$a` ``; on Oracle, `FETCH FIRST <n> ROWS ONLY` in place of `LIMIT <n>`).
 2. Build trade areas around the top performers and the candidates with the same method and parameters, and enrich both with the same variables (`carto-trade-area-analysis`).
 3. Compare the top performers' averages with the whole network (`native.groupby` with `<col>,avg`) to find the variables where they stand out.
 4. Score the candidates on those variables with Pattern A Step 5, weighting the distinguishing variables most (`carto-composite-scoring`), then rank and save.

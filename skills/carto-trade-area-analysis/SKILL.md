@@ -30,7 +30,7 @@ Load stores, billboards, POIs, or any point dataset representing candidate locat
 
 ### Step 2: Filter/Limit Candidates (optional)
 
-Use `native.wheresimplified` to narrow candidates (e.g. specific city, category). Use `native.orderby` with `desc: true` (the default is ascending) + `native.limit` for top-N by a metric (e.g. top 50 by revenue).
+Use `native.wheresimplified` to narrow candidates (e.g. specific city, category). For top-N by a metric (e.g. top 50 by revenue) use one `native.customsql` node, `SELECT * FROM $a WHERE revenue IS NOT NULL ORDER BY revenue DESC LIMIT 50` (on BigQuery and Databricks write the placeholder as `` `$a` ``; on Oracle, `FETCH FIRST 50 ROWS ONLY` in place of `LIMIT 50`). Not `native.orderby` + `native.limit`: Limit reads its input with no ordering and returns arbitrary rows.
 
 **Success**: Output contains only the candidate subset relevant to the analysis. Reducing candidates early prevents combinatorial explosion downstream.
 
@@ -75,7 +75,7 @@ The output has no geometry: `native.joinv2` it back to the candidate table on th
 
 ### Step 7: Score and Rank
 
-Three-part pattern (see `carto-composite-scoring` for the full method): **normalize** each variable with its own `native.normalize` node (one `column` per node; it adds `<column>_norm`); **composite score** via `native.selectexpression` (`column` = `score`, `expression` e.g. `population_sum_sum_norm * 0.4 + income_avg_avg_norm * 0.3 + traffic_sum_sum_norm * 0.3`); **rank** with `native.orderby` (`desc: true`) + `native.limit` (top N).
+Three-part pattern (see `carto-composite-scoring` for the full method): **normalize** each variable with its own `native.normalize` node (one `column` per node; it adds `<column>_norm`); **composite score** via `native.selectexpression` (`column` = `score`, `expression` e.g. `population_sum_sum_norm * 0.4 + income_avg_avg_norm * 0.3 + traffic_sum_sum_norm * 0.3`); **rank** with one `native.customsql` node (`SELECT * FROM $a WHERE score IS NOT NULL ORDER BY score DESC LIMIT <n>`; on BigQuery and Databricks write the placeholder as `` `$a` ``; on Oracle, `FETCH FIRST <n> ROWS ONLY` in place of `LIMIT <n>`), not `native.orderby` + `native.limit`.
 
 **Success**: A ranked list of candidate locations with a composite score and the contributing normalized variables.
 
