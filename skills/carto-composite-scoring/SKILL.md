@@ -32,7 +32,7 @@ Availability: `native.spatialcompositesupervised` runs on BigQuery and Snowflake
 
 1. Load the spatial features dataset (pre-indexed at H3 or Quadbin)
 2. Load the target/outcome dataset
-3. Join both on the spatial index column with `native.join` (`maintable` = features, `secondarytable` = target, `maincolumn` / `secondarycolumn` = the index, `jointype: "Inner"`). Every secondary-table column gets a `_joined` suffix, so the target becomes e.g. `revenue_change_joined`: use that name, or rename it with `native.renamecolumn`.
+3. Join both on the spatial index column with `native.joinv2` (`lefttable` = features, `righttable` = target, `lefttablekeycolumn` / `righttablekeycolumn` = the index, `jointype: "Inner"`). List the columns to keep in `lefttablecolumns` (the index and every feature column) and `righttablecolumns` (the target), each a JSON string `[{"name":"<col>","joinname":"<output col>"}]`; `[]` keeps none. Output columns take the `joinname` values, so give each column its own name (e.g. `revenue_change`).
 4. Choose `inputpredictors`: the feature columns **plus the target column**, never the index column. The component reads only `indexcol` and `inputpredictors`, so no separate select node is needed.
 5. Run `native.spatialcompositesupervised` (table input `source`) with `indexcol` (the index column), `inputpredictors` (array, includes the target), `modelvariablecolumn` (the target), and:
    - `modelregressor`: keep the default, `LINEAR_REG` on BigQuery and `snowflake.ml.modeling.linear_model.LinearRegression` on Snowflake (`LINEAR_REG` fails on Snowflake)

@@ -122,7 +122,7 @@ GWR outputs no per-cell R² or residual column.
 - Cells with null values in ANY variable (dependent or independent) will be excluded from the model. Pre-filter or impute nulls before running GWR.
 - Multicollinearity between independent variables degrades results. If two predictors are highly correlated (e.g. `bedrooms` and `total_rooms`), drop one or combine them. Check correlation before including multiple similar variables.
 - The `features_columns` input is an array of column names (e.g. `["bedrooms", "bathrooms"]`), not a comma-separated string.
-- The output keeps the input index column's name (e.g. `h3`) and has only that column, `intercept` and the `_coef_estimate` columns. To compare with the original values, join it back to the GWR input on that column with `native.join`; the secondary table's columns get a `_joined` suffix.
+- The output keeps the input index column's name (e.g. `h3`) and has only that column, `intercept` and the `_coef_estimate` columns. To compare with the original values, join it back to the GWR input on that column with `native.joinv2` (`lefttable` = the GWR output, `righttable` = the GWR input, `lefttablekeycolumn` / `righttablekeycolumn` = the index). List the columns to keep in `lefttablecolumns` / `righttablecolumns`, each a JSON string `[{"name":"<col>","joinname":"<output col>"}]`; output columns take the `joinname` values.
 - Sparse data at high resolutions leads to unreliable coefficients. Ensure enough cells have data for all variables before choosing a high resolution.
 
 ---
@@ -147,4 +147,4 @@ GWR outputs no per-cell R² or residual column.
 | Pre-aggregated data (already one row per cell) | Skip Steps 3-4, go directly to GWR |
 | Enrich with Data Observatory | Add `native.h3enrich` (or `native.quadbinenrich`) before GWR: `target` = your grid, `source` = the Data Observatory table, `target_col` / `source_col` = the index columns, `variables` = e.g. `"population,sum"`. New columns are named `<column>_<method>` (e.g. `population_sum`) |
 | Coefficient comparison | Save results, then use Builder to style map by each coefficient column separately |
-| Combine with hotspot analysis | Join the GWR output (main) to the GWR input (secondary) on the index column, compute the residual with `native.selectexpression` (e.g. `price_avg_joined - (intercept + bedrooms_avg_coef_estimate * bedrooms_avg_joined + bathrooms_avg_coef_estimate * bathrooms_avg_joined)`), then run `native.getisord` on it to find clusters of under/over-prediction |
+| Combine with hotspot analysis | Join the GWR output (left) to the GWR input (right) on the index column with `native.joinv2`, keeping the coefficient columns and the input's value columns under their own names, compute the residual with `native.selectexpression` (e.g. `price_avg - (intercept + bedrooms_avg_coef_estimate * bedrooms_avg + bathrooms_avg_coef_estimate * bathrooms_avg)`), then run `native.getisord` on it to find clusters of under/over-prediction |
