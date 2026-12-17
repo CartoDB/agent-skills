@@ -92,7 +92,7 @@ Load demand with `native.gettablebyname` (e.g. population per H3 cell, customer 
 
 ### Step 2: Prepare Candidate Facilities
 
-Load candidates with a second `native.gettablebyname`. If candidates need filtering, use `native.wheresimplified` or `native.limit` -- fewer candidates = faster computation. Then add `territoryplanning.facilities` (target handle `candidates_table`): `candidates_id` = unique id, `candidates_geom` = point geometry. Existing sites that must stay open go in `required_table` with `required_bool: true`; competitors in `competitors_table` with `competitors_bool: true`. Ids must be unique across candidate, required and competitor facilities.
+Load candidates with a second `native.gettablebyname`. If candidates need filtering, use `native.wheresimplified` on a column that says which ones to keep -- fewer candidates = faster computation. Not `native.limit`: it keeps arbitrary rows, so the facilities chosen would change with whichever candidates survive. Then add `territoryplanning.facilities` (target handle `candidates_table`): `candidates_id` = unique id, `candidates_geom` = point geometry. Existing sites that must stay open go in `required_table` with `required_bool: true`; competitors in `competitors_table` with `competitors_bool: true`. Ids must be unique across candidate, required and competitor facilities.
 
 **Success**: Output `output_table` with `facility_id`, `geom`, `facility_type`.
 
