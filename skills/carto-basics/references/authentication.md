@@ -67,11 +67,11 @@ carto auth use <profile>                  # switch default profile
 
 ## Environments
 
-Most users never set this. CARTO support may instruct you to point the CLI at staging or a dedicated environment:
+Most users never set this. CARTO support may instruct you to point the CLI at a dedicated environment:
 
 ```bash
 carto auth login --env production         # default
-carto auth login --env staging            # only on instruction from CARTO support
+carto auth login --env dedicated-NN       # only on instruction from CARTO support
 ```
 
-Or via env var: `CARTO_AUTH_ENV=staging`.
+Or via env var: `CARTO_AUTH_ENV=dedicated-NN`.
