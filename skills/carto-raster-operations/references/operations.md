@@ -11,10 +11,10 @@ BigQuery calls use `` `carto-un`.carto.RASTER_X(...) `` (`carto-un` is the US pr
 | `overviews` | `evaluate` | `evaluate` applies the operation on every zoom the inputs share; `none` computes the native zoom only (cheaper) |
 | `compression` | `gzip` | `gzip` or `none` |
 | `compression_level` | `1` | gzip 1 to 9 |
-| `output_nodata` | the band's nodata; if none, `NaN` (float) or the type's min (signed) / max (unsigned) | Where a pixel can become nodata (clip, mask, filter, merge, reclassify). Must fit the band type. A valid pixel that equals a value you give is written as nodata (only the default is refused, see semantics.md) |
+| `output_nodata` | the band's nodata; if none, `NaN` (float) or the type's min (signed) / max (unsigned) | Where a pixel can become nodata (clip, mask, filter, merge, reclassify). Must fit the band type. Clip, mask, filter and merge write a valid pixel that equals a value you give as nodata; only an implicit default that a kept pixel equals is refused (see semantics.md). Reclassify rejects a value equal to a class value |
 | `apply_scale_offset` | `true` | Filter, mask, reclassify: conditions use physical values (`stored * scale + offset`); pixels are written back as stored |
 
-Band names in the `bands` and `band` options and in conditions are matched exactly first and then ignoring case. Every call returns a text message: read it and relay its `Warning:` and `Note:` lines (ignored points or lines in a clip area, a declared nodata the type cannot hold, tile-size warnings).
+Band names in the `bands` and `band` options and in conditions are matched exactly first and then ignoring case. On Snowflake every call returns a text message: read it and relay its `Warning:` and `Note:` lines (ignored points or lines in a clip area, a declared nodata the type cannot hold, tile-size warnings). BigQuery procedures return nothing.
 
 Pixels are copied as stored; band type, scale, offset, description, unit and colour table are carried over (except `RASTER_RECLASSIFY`).
 
@@ -131,7 +131,7 @@ CALL carto.RASTER_MERGE(
 Maps values to classes. The output has **one band** (named like the input band), no scale/offset/unit.
 
 - `classes`: JSON array, first match wins, up to 1,000. Each class has `value` (required) and either `from` / `to` (omit one for an open end; `to` below `from` is rejected) or `equals` (exact; cannot be combined with `from`/`to`). Optional `label` (value label) and `color` (`[r,g,b]` or `[r,g,b,a]`, integers 0 to 255): with colours the output is drawn categorically in Builder.
-- Options: `band` (required for multi-band input), `range_boundaries` (`min_inclusive` default `[from, to)`, `max_inclusive` `(from, to]`, `both`, `neither`; not applied to `equals`), `default_value` (pixels no class covers; default nodata), `output_type` (default the smallest integer type that fits the class values, else `float32`, or `float64` when `float32` cannot hold them exactly), `output_nodata` (default a value no class uses; a value equal to a class value or to `default_value` is rejected), `apply_scale_offset`, common.
+- Options: `band` (required for multi-band input), `range_boundaries` (`min_inclusive` default `[from, to)`, `max_inclusive` `(from, to]`, `both`, `neither`; not applied to `equals`), `default_value` (pixels no class covers; default nodata), `output_type` (default the smallest integer type that fits the class values, else `float32`, or `float64` when `float32` cannot hold the class values, `default_value` or `output_nodata` exactly), `output_nodata` (default a value no class and no `default_value` uses; a value equal to a class value or to `default_value` is rejected), `apply_scale_offset`, common.
 - Nodata pixels are never classified, not even by an open-ended range or `default_value`.
 
 ```sql bigquery

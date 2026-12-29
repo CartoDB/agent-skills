@@ -55,7 +55,7 @@ If a check fails, stop and tell the user what to fix. The procedures reject thes
 - **RaQuet v0.5.0 only**: `version` must be `0.5.x`. Legacy v0 rasters have no upgrade path: **re-import** them.
 - **No RGB imports**: a 3-band 8-bit RGB image imported as lossy WebP (stored interleaved) is not supported, because of the lossy compression. Rasters whose bands are interleaved in one `pixels` column are read like any other raster, and every procedure writes the sequential layout. Re-import it without the color tags, see `carto-raster-algebra` ([references/running.md](../carto-raster-algebra/references/running.md)).
 - **Same grid** to merge, mask or stack: same block size and `max_zoom`. There is **no automatic resampling**: resample the source files and re-import.
-- Block size must be square, a power of two and divisible by 16. No `time` dimension, no JPEG/WebP tiles. The metadata must be consistent (`scale` finite and not 0, `offset` finite, `band_layout` sequential or interleaved, positive `width` and `height`, `0 <= min_zoom <= max_zoom <= 26`); a bad value fails naming the field.
+- Block size must be square, a power of two and divisible by 16. No `time` dimension, no JPEG/WebP tiles.
 - Operations that evaluate pixel values reject `int64`, `uint64` and `float16` bands (`SELECT_BANDS` and `STACK` only copy them).
 
 **Success**: The inputs are compatible, or the user knows what to re-import.
