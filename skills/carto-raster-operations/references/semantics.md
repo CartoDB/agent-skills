@@ -16,16 +16,16 @@ Evaluated in Float64, on valid pixels, on **physical values** (`stored * scale +
 
 ## Overviews
 
-Each zoom is computed from the input's own tile at that zoom; the pyramid is never rebuilt from the native result. So low-zoom tiles of filter, reclassify, conditional mask and merge `sum`/`mean` are not coarser versions of the native result, and a categorical raster built with averaged overviews can hold class values at low zoom that do not exist at native zoom. `{"overviews": "none"}` computes the native zoom only. `RASTER_VECTORIZE` reads the native zoom only.
+Each zoom is computed from the input's own tile at that zoom; the pyramid is never rebuilt from the native result. So low-zoom tiles of filter, reclassify, conditional mask and merge `sum`/`mean` are not coarser versions of the native result, and a categorical raster built with averaged overviews can hold class values at low zoom that do not exist at native zoom. `{"overviews": "none"}` computes the native zoom only. When a zoom level ends up empty while a finer one is not, the output starts at the lowest zoom of the uninterrupted run that ends at the native one, so its `min_zoom` can be higher than the input's; a mask also leaves out the levels below its own lowest zoom. `RASTER_VECTORIZE` reads the native zoom only.
 
 ## Limits and failure modes
 
 - **Inputs**: RaQuet v0.5.0 only. Legacy v0 rasters and RGB images imported as WebP are not supported: re-import. Block size square, power of two, divisible by 16; bands in a column each or interleaved in one `pixels` column (one type for all of them; the output is always the sequential layout); no time dimension; no lossy tiles.
 - **Grid**: same block size and `max_zoom` to merge, mask or stack. No automatic resampling (it would change pixel values): re-import at a common resolution.
-- **Output**: always a new table; fails if it exists or is an input; the dataset or schema must exist. Failure drops only the table the call created. On Snowflake, `RASTER_CLIP` and `RASTER_VECTORIZE` also create a work table next to the output (`<output>_CLIP_STAGE_<id>`, `<output>_VECTORIZE_STAGE_<id>`) while they run and drop it when they end: the caller needs permission to create tables in the output schema, and the same call must not run twice at the same time.
+- **Output**: always a new table; fails if it exists or is an input; the dataset or schema must exist. Failure drops only the table the call created. On Snowflake, `RASTER_CLIP` and `RASTER_VECTORIZE` also create work tables next to the output (`<output>_CLIP_STAGE_<id>`; `<output>_VECTORIZE_STAGE_<id>` and `<output>_VECTORIZE_STAGE_<id>_MERGED`) while they run and drop them when they end: the caller needs permission to create tables in the output schema, and the same call must not run twice at the same time.
 - **Empty result is an error**, and no table is created. Blocks with no valid pixel are not written, so filtering or clipping crops the extent.
 - **Types**: `int64`, `uint64`, `float16` are rejected by operations that evaluate values; `SELECT_BANDS` and `STACK` copy them, but Builder cannot render them.
-- **Size**: call time grows with the number of bands (about 20 to 45 s for a 100-band, one-block raster). Snowflake `BINARY` cells hold 8 MB.
+- **Size**: call time grows with the number of bands (about 20 to 45 s for a 100-band, one-block raster). Snowflake `BINARY` cells hold 8 MB and a row 16 MB (the encoded tiles of all the bands of a block must fit): a tile that does not fit is retried with gzip level 9, then the call fails naming the tile, and the result message warns up front when a tile could exceed the limit.
 - **Table names**: BigQuery accepts letters, digits, underscores and dashes only.
 - **Pixel zoom 30 or finer** on Snowflake: `RASTER_CLIP` and `RASTER_VECTORIZE` can lose pixels or polygons.
 - **Clip edges**: edges are geodesics in the warehouse and straight lines in the raster projection; a long east-west edge deviates up to `pi * sin(lat) * n^2 / (4 * W)` pixels (`n` = edge length in pixels, `W = 2^pixel_zoom`). Densify the polygon so no east-west edge is longer than `sqrt(2 * W / (pi * sin(lat)))` pixels. Edges are not densified for you.
@@ -50,5 +50,5 @@ Agents coming from those tools assume their defaults. These do not hold here.
 | Reclassify | QGIS: `min < v <= max`; unmatched keep their value; GDAL: unmatched is an error | `[from, to)` default (`range_boundaries` selects the others); unmatched become `default_value` or nodata |
 | Nodata | GDAL treats NaN as a value when no nodata is declared | NaN and infinities on float bands are always nodata |
 | Overviews | Not applicable | Computed from the input's own overviews, not from the result (see above) |
-| Vectorize | `gdal_polygonize`: planar, 4-connected by default, nodata excluded | 4-connected, nodata excluded; regions meeting across +-180 are **one** polygon (geography) |
+| Vectorize | `gdal_polygonize`: planar, 4-connected by default, nodata excluded | 4-connected, nodata excluded; geography polygons; on a raster that covers the whole world a region that continues across +-180 is **two** polygons, one on each side |
 | Band metadata | Follows the band | Same for select and stack; names collide only through `band_names` |

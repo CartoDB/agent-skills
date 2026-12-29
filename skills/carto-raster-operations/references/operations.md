@@ -11,8 +11,10 @@ BigQuery calls use `` `carto-un`.carto.RASTER_X(...) `` (`carto-un` is the US pr
 | `overviews` | `evaluate` | `evaluate` applies the operation on every zoom the inputs share; `none` computes the native zoom only (cheaper) |
 | `compression` | `gzip` | `gzip` or `none` |
 | `compression_level` | `1` | gzip 1 to 9 |
-| `output_nodata` | the band's nodata; if none, `NaN` (float) or the type's min (signed) / max (unsigned) | Where a pixel can become nodata (clip, mask, filter, merge, reclassify). Must fit the band type |
+| `output_nodata` | the band's nodata; if none, `NaN` (float) or the type's min (signed) / max (unsigned) | Where a pixel can become nodata (clip, mask, filter, merge, reclassify). Must fit the band type. A valid pixel that equals a value you give is written as nodata (only the default is refused, see semantics.md) |
 | `apply_scale_offset` | `true` | Filter, mask, reclassify: conditions use physical values (`stored * scale + offset`); pixels are written back as stored |
+
+Band names in the `bands` and `band` options and in conditions are matched exactly first and then ignoring case. Every call returns a text message: read it and relay its `Warning:` and `Note:` lines (ignored points or lines in a clip area, a declared nodata the type cannot hold, tile-size warnings).
 
 Pixels are copied as stored; band type, scale, offset, description, unit and colour table are carried over (except `RASTER_RECLASSIFY`).
 
@@ -48,8 +50,8 @@ CALL carto.RASTER_CLIP(
 
 Keeps the pixels of `raster_table` where the mask raster satisfies the condition. The mask is on the same grid; its extent may differ (no block there means masked out). A pixel that is nodata in the raster stays nodata.
 
-- `condition`: predicate over the **mask raster referenced as `$a`**: `'$a == 3'`, `'$a.band_2 > 0.5'`, `'$a[1] between 10 and 20'`, `'$a in (1, 2)'`. `NULL` keeps pixels valid in every band of the mask. A nodata mask pixel never satisfies a condition, also under `not(...)`.
-- Options: `bands` (bands of `raster_table` to mask, default all), `output_nodata`, `apply_scale_offset`, common.
+- `condition`: predicate over the bands of the **mask raster**, by name or by position: `'band_1 == 3'`, `'$a.band_2 > 0.5'`, `'$a[1] between 10 and 20'`, `'band_1 in (1, 2)'`. A bare `$a` only works when the mask has a single band. `NULL` keeps pixels valid in every band of the mask. A nodata mask pixel never satisfies a condition, also under `not(...)`.
+- Options: `bands` (bands of `raster_table` to mask, default all), `output_nodata`, `apply_scale_offset`, common. With `overviews: evaluate` the levels below the lowest zoom of the mask are not written.
 
 ```sql bigquery
 CALL `carto-un`.carto.RASTER_MASK(
@@ -101,7 +103,8 @@ CALL carto.RASTER_FILTER(
 Merges 2 to 26 rasters; the output covers the union of the extents. Same grid required, and the same band count, type, scale, offset and nodata per band.
 
 - `overlap_rule` (required, no default): `first`, `last`, `min`, `max`, `mean`, `sum`, applied over the **valid** pixels (a nodata pixel falls through to the other input). Array order defines `first` / `last`. `sum` is rejected for bands with a non-zero `offset`.
-- Options: `output_type` (default the input type; use `float32` for an exact `mean`), `output_nodata` (default the inputs' nodata), common.
+- `overlap_rule` is case-insensitive. `min` and `max` compare physical values (`value * scale + offset`), so a negative scale does not reverse them. The output band names, descriptions and units are those of the first input.
+- Options: `output_type` (`uint8`, `int8`, `uint16`, `int16`, `uint32`, `int32`, `float32`, `float64`; default the input type; use `float32` for an exact `mean`), `output_nodata` (default the inputs' nodata), common.
 - A `sum`/`mean` that does not fit the type (`uint8` 200 + 100) or is not finite becomes nodata (GDAL wraps around). Integer `mean` rounds half away from zero.
 - More than 26 rasters: merge in several calls. Chaining is exact for `max` and `min`, not for `mean`.
 
@@ -127,8 +130,8 @@ CALL carto.RASTER_MERGE(
 
 Maps values to classes. The output has **one band** (named like the input band), no scale/offset/unit.
 
-- `classes`: JSON array, first match wins, up to 1,000. Each class has `value` (required) and either `from` / `to` (omit one for an open end; `to` below `from` is rejected) or `equals` (exact; cannot be combined with `from`/`to`). Optional `label` (value label) and `color` (`[r,g,b]` or `[r,g,b,a]`): with colours the output is drawn categorically in Builder.
-- Options: `band` (required for multi-band input), `range_boundaries` (`min_inclusive` default `[from, to)`, `max_inclusive` `(from, to]`, `both`, `neither`; not applied to `equals`), `default_value` (pixels no class covers; default nodata), `output_type` (default the smallest integer type that fits the class values, else `float32`), `output_nodata` (default a value no class uses), `apply_scale_offset`, common.
+- `classes`: JSON array, first match wins, up to 1,000. Each class has `value` (required) and either `from` / `to` (omit one for an open end; `to` below `from` is rejected) or `equals` (exact; cannot be combined with `from`/`to`). Optional `label` (value label) and `color` (`[r,g,b]` or `[r,g,b,a]`, integers 0 to 255): with colours the output is drawn categorically in Builder.
+- Options: `band` (required for multi-band input), `range_boundaries` (`min_inclusive` default `[from, to)`, `max_inclusive` `(from, to]`, `both`, `neither`; not applied to `equals`), `default_value` (pixels no class covers; default nodata), `output_type` (default the smallest integer type that fits the class values, else `float32`, or `float64` when `float32` cannot hold them exactly), `output_nodata` (default a value no class uses; a value equal to a class value or to `default_value` is rejected), `apply_scale_offset`, common.
 - Nodata pixels are never classified, not even by an open-ended range or `default_value`.
 
 ```sql bigquery
@@ -204,7 +207,7 @@ CALL carto.RASTER_REPLACE_NODATA(
 
 Keeps the listed bands, in the order given, with their metadata and statistics; tiles are copied.
 
-- `bands`: array of band names (exact match first, then ignoring case); an unknown or repeated band is rejected. Only the selected bands are checked: a band of a type the other operations reject (for example `int64`) does not fail the call unless you select it.
+- `bands`: array of band names (exact match first, then ignoring case); an unknown or repeated band is rejected. `int64`, `uint64` and `float16` bands are copied like any other (as in `RASTER_STACK`); only the selected bands need a known type and a usable name.
 - Options: common only.
 
 ```sql bigquery
@@ -229,7 +232,7 @@ CALL carto.RASTER_SELECT_BANDS(
 
 Concatenates the bands of 2 to 26 rasters on the same grid, in array order; each band keeps its own type, nodata and metadata. Extents may differ; a band with no block somewhere is nodata there (or zeros counted as valid, when the band declares no nodata and is not float).
 
-- Options: `band_names` (array, one name per output band, in order), common. Without it names are kept and a collision fails asking for `band_names`. A name has 1 to 280 characters, cannot be `block` or `metadata`, cannot end in `_count`, `_min`, `_max`, `_sum`, `_mean`, `_stddev`, cannot contain backticks, backslashes, control characters or any of `! " $ ( ) * , . / ; ? @ [ ] ^ { } ~`, and names are unique ignoring case. On BigQuery a name also cannot start with `_TABLE_`, `_FILE_`, `_PARTITION`, `_ROW_TIMESTAMP`, `__ROOT__` or `_COLIDENTIFIER`.
+- Options: `band_names` (array, one name per output band, in order), common. Without it names are kept and a collision fails asking for `band_names`. Any band name of the output has 1 to 280 characters, is not `block` or `metadata`, does not end in `_count`, `_min`, `_max`, `_sum`, `_mean`, `_stddev`, has no backticks, backslashes or control characters, and is unique ignoring case. The names you give in `band_names` also cannot contain any of `! " $ ( ) * , . / ; ? @ [ ] ^ { } ~`. BigQuery itself rejects column names that start with `_TABLE_`, `_FILE_`, `_PARTITION`, `_ROW_TIMESTAMP`, `__ROOT__` or `_COLIDENTIFIER`.
 
 ```sql bigquery
 CALL `carto-un`.carto.RASTER_STACK(
@@ -249,13 +252,13 @@ CALL carto.RASTER_STACK(
 
 ## RASTER_VECTORIZE(raster_table, output_table, options)
 
-Turns one band into polygons: each region of contiguous pixels with the same value (4-neighbour: corner contact does not join) is one polygon, holes included. **The output is a table of polygons, not a raster**: columns `geom` (geography) and `value` (the stored value; scale/offset are not applied). Only the native zoom is read. Nodata and `NaN` are excluded.
+Turns one band into polygons: each region of contiguous pixels with the same value (4-neighbour: corner contact does not join) is one polygon, holes included. **The output is a table of polygons, not a raster**: columns `geom` (geography) and `value` (the stored value; scale/offset are not applied); on Snowflake the columns are `GEOM` and `VALUE`. Only the native zoom is read. Nodata and `NaN` are excluded.
 
 - The band is an option: `band` (required for multi-band input). There is no band argument.
 - `max_pixels` (default 100,000,000): a larger raster fails before anything is written. Larger rasters can fail when regions are joined: split with `RASTER_CLIP` and vectorize each part, or raise it at your own risk.
 - A continuous band yields up to one polygon per pixel: `RASTER_RECLASSIFY` first.
-- Regions meeting across +-180 are one polygon (not cut at the antimeridian). Nodata, `NaN` and infinite pixels are not polygonised.
-- Snowflake: while it runs, the call creates a work table next to the output, `<output_table>_VECTORIZE_STAGE_<id>`, and drops it when it ends. The caller needs permission to create tables in the schema of the output; do not run the same call twice at the same time.
+- A raster that covers the whole world is cut at the antimeridian: a region that continues across ±180 is written as two polygons, one on each side. Nodata, `NaN` and infinite pixels are not polygonised.
+- Snowflake: while it runs, the call creates two work tables next to the output, `<output_table>_VECTORIZE_STAGE_<id>` and `<output_table>_VECTORIZE_STAGE_<id>_MERGED`, and drops them when it ends. The caller needs permission to create tables in the schema of the output; do not run the same call twice at the same time.
 
 ```sql bigquery
 CALL `carto-un`.carto.RASTER_VECTORIZE(
