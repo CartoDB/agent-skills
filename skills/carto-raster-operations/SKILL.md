@@ -64,7 +64,7 @@ If a check fails, stop and tell the user what to fix. The procedures reject thes
 
 Options are **one JSON string or `NULL`**. Unknown keys are rejected naming the key. Every call writes a **new** table: it fails if `output_table` exists or is an input, and an empty result is an error (no table is created). Never drop an existing table without asking: pick a new name.
 
-BigQuery (use the toolbox project for the data's region: `carto-un` is the US one):
+BigQuery (the toolbox project must be in the region of the data: `carto-un` for US, `carto-un-eu` for EU, or the regional project from CARTO's Analytics Toolbox regions table):
 
 ```sql bigquery
 CALL `carto-un`.carto.RASTER_CLIP(
@@ -75,7 +75,7 @@ CALL `carto-un`.carto.RASTER_CLIP(
 );
 ```
 
-Snowflake (use the database and schema where the toolbox is installed):
+Snowflake (use the database and schema where the toolbox is installed, often `CARTO.CARTO`):
 
 ```sql snowflake
 CALL carto.RASTER_CLIP(

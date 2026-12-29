@@ -2,7 +2,7 @@
 
 Argument order is always inputs, operation arguments, `output_table`, `options`. Snowflake signatures are identical; types are `VARCHAR` / `ARRAY` / `FLOAT` instead of `STRING` / `ARRAY<...>` / `FLOAT64`. Table names are fully qualified (`project.dataset.table` on BigQuery, `database.schema.table` on Snowflake); the output dataset or schema must exist.
 
-BigQuery calls use `` `carto-un`.carto.RASTER_X(...) `` (`carto-un` is the US project; use the one for the data's region). Snowflake calls use `carto.RASTER_X(...)` as in the docs: qualify it with the database and schema where the toolbox is installed if it isn't on the search path. On Snowflake arrays are `ARRAY_CONSTRUCT(...)`; on BigQuery `[...]`.
+BigQuery calls use `` `carto-un`.carto.RASTER_X(...) `` (`carto-un` is the US multi-region project; the toolbox project must be in the region of the data, so use `carto-un-eu` for EU data or the regional project from CARTO's Analytics Toolbox regions table). Snowflake calls use `carto.RASTER_X(...)` as in the docs: qualify it with the database and schema where the toolbox is installed (often `CARTO.CARTO`) if it isn't on the search path. On Snowflake arrays are `ARRAY_CONSTRUCT(...)`; on BigQuery `[...]`.
 
 **Common options.** "common" below means `overviews`, `compression` and `compression_level`, accepted by every raster-writing procedure. The last two rows apply only where the procedure says so (`output_nodata` and `apply_scale_offset` are not accepted by `SET_NODATA`, `REPLACE_NODATA`, `SELECT_BANDS`, `STACK`):
 
