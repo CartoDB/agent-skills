@@ -212,7 +212,7 @@ The legacy *layer* types (`point`, `geojson`, `line`, `s2`, `hexagonId`, `grid`,
 {
   "$ref": "buildings",
   "type": "tileset",
-  "source": "cartobq.public_tilesets.osm_buildings_v2",
+  "source": "carto-public-resources.public_account.osm_buildings_tileset",
   "connectionId": "<uuid>",
   "geoColumn": null,                                   // tilesets self-describe geometry
   "columns": null,
